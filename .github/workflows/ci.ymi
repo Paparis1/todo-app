@@ -38,12 +38,23 @@ jobs:
       - name: Get project version
         id: get_version
         run: |
+          if [ ! -f gradle.properties ]; then
+            echo "::error::gradle.properties not found in repo root!"
+            exit 1
+          fi
           VERSION=$(grep '^version=' gradle.properties | cut -d '=' -f2 | tr -d '[:space:]')
+          if [ -z "$VERSION" ]; then
+            echo "::error::version= not found in gradle.properties!"
+            exit 1
+          fi
           echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
           echo "Detected version: $VERSION"
 
       - name: Build (run tests and create fat JAR)
         run: ./gradlew --no-daemon clean build
+
+      - name: List built artifacts
+        run: ls -la build/libs/
 
       - name: Create or update GitHub Release
         uses: softprops/action-gh-release@v3
